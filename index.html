@@ -1,0 +1,360 @@
+
+<!DOCTYPE html>
+<html lang="fa" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>آخرین شیفت | Last Shift</title>
+<style>
+*{box-sizing:border-box}
+body{
+ margin:0;background:#080b10;color:#eee;
+ font-family:Tahoma,Arial,sans-serif;
+ min-height:100vh;overflow-x:hidden
+}
+button{
+ border:1px solid #59616b;background:#202832;color:white;
+ padding:13px 17px;border-radius:9px;font-size:15px;
+ cursor:pointer;font-family:inherit
+}
+button:active{transform:scale(.97)}
+button:disabled{opacity:.4}
+#game{max-width:850px;margin:auto;min-height:100vh;padding:14px}
+header{
+ display:flex;justify-content:space-between;align-items:center;
+ border-bottom:1px solid #333;padding:10px 0;color:#aeb9c5
+}
+#screen{
+ min-height:390px;margin-top:18px;border:1px solid #303943;
+ border-radius:14px;overflow:hidden;background:#101820;
+ position:relative
+}
+#intro{
+ padding:45px 22px;text-align:center;min-height:390px;
+ display:flex;flex-direction:column;justify-content:center;gap:22px;
+ background:radial-gradient(circle,#202b36,#080b10 75%)
+}
+h1{font-size:35px;color:#e5e9ef;margin:5px}
+.subtitle{color:#a7b3c0;line-height:2}
+#scene{
+ min-height:390px;padding:18px;
+ background:linear-gradient(#101a2b 0%,#172331 60%,#171c20 60%);
+ position:relative
+}
+.moon{
+ position:absolute;top:25px;left:35px;width:48px;height:48px;
+ border-radius:50%;background:#d7dce0;
+ box-shadow:0 0 35px #cbd6e055
+}
+.stars{position:absolute;inset:0;pointer-events:none;
+ background-image:radial-gradient(#fff 1px,transparent 1px);
+ background-size:65px 55px;opacity:.35}
+.station{
+ position:relative;margin:100px auto 0;width:85%;
+ background:#343d45;border:4px solid #56616b;
+ border-radius:5px;text-align:center;padding:17px 8px;
+ box-shadow:0 10px 25px #0008
+}
+.sign{background:#a13d36;color:white;padding:9px;
+ font-weight:bold;letter-spacing:2px}
+.pumps{display:flex;justify-content:center;gap:22px;margin-top:20px}
+.pump{background:#d3d4d0;color:#222;padding:15px 10px;
+ border-radius:6px;border-bottom:7px solid #777;font-size:13px}
+.road{height:40px;background:#24282b;margin:18px -18px -18px}
+#dialog{
+ background:#080d13;border:1px solid #59616b;
+ border-radius:12px;padding:16px;margin-top:15px;
+ line-height:2;min-height:100px
+}
+#actions{display:flex;gap:9px;flex-wrap:wrap;margin-top:12px}
+#status{display:flex;gap:15px;flex-wrap:wrap;color:#b9c3ce;
+ font-size:14px;margin:12px 0}
+#notice{color:#e6c77a;font-size:13px;line-height:1.9}
+.hidden{display:none!important}
+.good{border-color:#638d68}
+.danger{border-color:#a44d4d}
+#shop{padding:20px;line-height:2}
+.item{border:1px solid #3b4651;padding:12px;
+ border-radius:9px;margin:10px 0}
+.center{text-align:center}
+</style>
+</head>
+<body>
+<div id="game">
+<header>
+ <b>🌙 آخرین شیفت</b>
+ <span>نسخه آزمایشی ۰.۱</span>
+</header>
+
+<div id="screen">
+ <section id="intro">
+  <div style="font-size:48px">🌑</div>
+  <h1>آخرین شیفت</h1>
+  <div class="subtitle" id="introText">
+   تو به پول نیاز داشتی و دنبال یه کار بودی.
+  </div>
+  <button onclick="nextIntro()">ادامه</button>
+ </section>
+
+ <section id="scene" class="hidden">
+  <div class="stars"></div>
+  <div class="moon"></div>
+  <div class="station">
+   <div class="sign">جایگاه سوخت</div>
+   <div class="pumps">
+    <div class="pump">پمپ ۰۱<br>⛽</div>
+    <div class="pump">پمپ ۰۲<br>⛽</div>
+   </div>
+   <div style="margin-top:17px;color:#c5ccd3">
+    فروشگاه شبانه
+   </div>
+  </div>
+  <div class="road"></div>
+ </section>
+
+ <section id="shop" class="hidden">
+  <h2>🏪 فروشگاه</h2>
+  <p>وسایل موجود:</p>
+  <div class="item">
+   🥪 ساندویچ — ۱۵ سکه
+   <button onclick="buy('ساندویچ',15)">خرید</button>
+  </div>
+  <div class="item">
+   🔋 باتری — ۲۰ سکه
+   <button onclick="buy('باتری',20)">خرید</button>
+  </div>
+  <div class="item">
+   💧 آب — ۱۰ سکه
+   <button onclick="buy('آب',10)">خرید</button>
+  </div>
+  <button onclick="showGame()">بازگشت به جایگاه</button>
+ </section>
+</div>
+
+<div id="status" class="hidden">
+ <span>🕒 ساعت: <b id="clock">۲۳:۰۰</b></span>
+ <span>💰 پول: <b id="money">۰</b></span>
+ <span>🎒 وسایل: <b id="inventory">خالی</b></span>
+</div>
+
+<div id="dialog" class="hidden">
+ <div id="message">شیفت شب شروع شد...</div>
+ <div id="notice"></div>
+ <div id="actions"></div>
+</div>
+</div>
+
+<script>
+let introStep=0;
+let money=0;
+let inventory=[];
+let hour=23;
+let minute=0;
+let customerStage=0;
+let strangeEvent=false;
+
+const introLines=[
+ "تو به پول نیاز داشتی و دنبال یه کار بودی.",
+ "اما هر جایی که می‌رفتی، جوابشان یکی بود: نیروی جدید نمی‌خواهیم.",
+ "تا اینکه یک آگهی پیدا کردی: استخدام برای شیفت شب یک جایگاه سوخت در خارج از شهر.",
+ "حقوقش بد نبود. فقط یک مشکل وجود داشت... هیچ‌کس درباره‌ی شیفت شب آنجا چیزی نمی‌گفت.",
+ "ساعت ۲۳:۰۰ است. اولین شیفت تو شروع می‌شود."
+];
+
+function nextIntro(){
+ introStep++;
+ if(introStep<introLines.length){
+  document.getElementById("introText").textContent=introLines[introStep];
+ }else{
+  startGame();
+ }
+}
+
+function startGame(){
+ document.getElementById("intro").classList.add("hidden");
+ document.getElementById("scene").classList.remove("hidden");
+ document.getElementById("status").classList.remove("hidden");
+ document.getElementById("dialog").classList.remove("hidden");
+ say("بالاخره شیفت شروع شد. فعلاً همه‌چیز آرام است. باید منتظر مشتری بمانی.");
+ actions([
+  ["رفتن به فروشگاه",openShop],
+  ["بررسی پمپ‌ها",checkPumps],
+  ["منتظر ماندن",customerArrives]
+ ]);
+ updateStatus();
+}
+
+function say(text,notice=""){
+ document.getElementById("message").textContent=text;
+ document.getElementById("notice").textContent=notice;
+}
+
+function actions(list){
+ const area=document.getElementById("actions");
+ area.innerHTML="";
+ list.forEach(([label,fn])=>{
+  const b=document.createElement("button");
+  b.textContent=label;
+  b.onclick=fn;
+  area.appendChild(b);
+ });
+}
+
+function updateStatus(){
+ const h=String(hour).padStart(2,"0");
+ const m=String(minute).padStart(2,"0");
+ document.getElementById("clock").textContent=h+":"+m;
+ document.getElementById("money").textContent=money;
+ document.getElementById("inventory").textContent=
+ inventory.length?inventory.join("، "):"خالی";
+}
+
+function advanceTime(min){
+ minute+=min;
+ while(minute>=60){minute-=60;hour++}
+ if(hour>=24)hour=0;
+ updateStatus();
+}
+
+function openShop(){
+ document.getElementById("scene").classList.add("hidden");
+ document.getElementById("shop").classList.remove("hidden");
+ say("وارد فروشگاه شدی. قفسه‌ها تقریباً خالی‌اند.");
+ actions([]);
+}
+
+function showGame(){
+ document.getElementById("shop").classList.add("hidden");
+ document.getElementById("scene").classList.remove("hidden");
+ say("دوباره به جایگاه برگشتی. صدای باد از بیرون می‌آید.");
+ actions([
+  ["بررسی پمپ‌ها",checkPumps],
+  ["منتظر ماندن",customerArrives]
+ ]);
+}
+
+function buy(name,cost){
+ if(money<cost){
+  say("پول کافی نداری!","برای خرید "+name+" به "+cost+" سکه نیاز داری.");
+  return;
+ }
+ money-=cost;
+ inventory.push(name);
+ updateStatus();
+ say(name+" خریداری شد.");
+}
+
+function checkPumps(){
+ advanceTime(5);
+ say("پمپ‌ها سالم هستند. چراغ فروشگاه هم روشن است.",
+ "اما جاده کاملاً خالی به نظر می‌رسد.");
+ actions([
+  ["رفتن به فروشگاه",openShop],
+  ["منتظر ماندن",customerArrives]
+ ]);
+}
+
+function customerArrives(){
+ if(customerStage===0){
+  customerStage=1;
+  advanceTime(10);
+  say("صدای یک ماشین از دور می‌آید... یک خودرو جلوی پمپ متوقف می‌شود. راننده شیشه را پایین می‌کشد.",
+  "مشتری: «سلام. هنوز باز هستید؟»");
+  actions([
+   ["سلام، بله. چه چیزی لازم دارید؟",customerTalk],
+   ["فقط سوخت می‌زنیم.",customerFuel]
+  ]);
+ }else if(!strangeEvent){
+  strangeEvent=true;
+  strange();
+ }else{
+  say("جاده دوباره ساکت شده. ساعت از نیمه‌شب گذشته است.");
+  actions([
+   ["بررسی فروشگاه",openShop],
+   ["منتظر ماندن",strange]
+  ]);
+ }
+}
+
+function customerTalk(){
+ say("مشتری: «خوبه... این اطراف معمولاً کسی بیدار نیست.»",
+ "او به ساختمان فروشگاه نگاه می‌کند.");
+ actions([
+  ["اینجا همیشه همین‌قدر خلوت است؟",customerQuestion],
+  ["سوخت بزنم؟",customerFuel]
+ ]);
+}
+
+function customerQuestion(){
+ say("مشتری: «بیشتر شب‌ها بله. البته بعضی شب‌ها... بهتره در رو قفل کنی.»",
+ "مشتری بدون توضیح بیشتری سکوت می‌کند.");
+ actions([
+  ["منظورتان چیست؟",customerMysterious],
+  ["سوخت شما آماده است.",customerFuel]
+ ]);
+}
+
+function customerMysterious(){
+ say("مشتری: «اگه صدای زنگ فروشگاه رو شنیدی، قبل از باز کردن در خوب نگاه کن.»",
+ "او پول را روی پیشخوان می‌گذارد.");
+ actions([["سوخت‌گیری را انجام بده",customerFuel]]);
+}
+
+function customerFuel(){
+ advanceTime(15);
+ money+=30;
+ updateStatus();
+ say("سوخت‌گیری تمام شد. مشتری ۳۰ سکه پرداخت کرد.",
+ "مشتری: «ممنون. امیدوارم امشب شیفت آرومی داشته باشی.»");
+ actions([["خداحافظی",customerLeaves]]);
+}
+
+function customerLeaves(){
+ say("ماشین از جایگاه خارج شد. چند ثانیه بعد چراغ‌های عقبش در تاریکی ناپدید شدند.");
+ actions([["ادامه‌ی شیفت",strange]]);
+}
+
+function strange(){
+ advanceTime(20);
+ say("ناگهان زنگ بالای در فروشگاه به صدا درمی‌آید...",
+ "اما هیچ ماشینی در جاده نیست. درِ فروشگاه هم بسته است.");
+ actions([
+  ["بررسی دوربین",cameraEvent],
+  ["نگاه کردن به بیرون",outsideEvent]
+ ]);
+}
+
+function cameraEvent(){
+ say("تصویر دوربین چند لحظه قطع می‌شود. وقتی دوباره روشن می‌شود، چیزی جلوی در فروشگاه دیده می‌شود.",
+ "تصویر واضح نیست. فقط یک سایه‌ی ثابت.");
+ actions([["بررسی دوباره",finalEvent]]);
+}
+
+function outsideEvent(){
+ say("بیرون را نگاه می‌کنی. جاده خالی است. اما روی شیشه‌ی در، یک نوشته دیده می‌شود.",
+ "«من هنوز اینجام.»");
+ actions([["برگشتن به فروشگاه",finalEvent]]);
+}
+
+function finalEvent(){
+ say("چراغ‌ها برای یک لحظه خاموش می‌شوند. وقتی روشن می‌شوند، تلفن فروشگاه زنگ می‌خورد.",
+ "تماس از شماره‌ای ناشناس است...");
+ actions([
+  ["برداشتن تلفن",ending],
+  ["جواب ندادن",ending]
+ ]);
+}
+
+function ending(){
+ say("صدایی آرام از تلفن می‌گوید: «به مشتری قبلی اعتماد نکن...»",
+ "تماس قطع می‌شود. ساعت ۰۰:۰۰ است. این فقط اولین شب بود.");
+ actions([
+  ["پایان نسخه‌ی آزمایشی",()=>{
+   say("ادامه دارد...","اگر از بازی خوشت اومد، منتظر قسمت بعدی باش!");
+   actions([["شروع دوباره",()=>location.reload()]]);
+  }]
+ ]);
+}
+</script>
+</body>
+</html>
